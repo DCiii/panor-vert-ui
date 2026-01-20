@@ -35,16 +35,22 @@ export default function App() {
       setError("");
       setOut(null);
 
-      // ✅ Sanitización PRO (quita saltos de línea, tabs, espacios invisibles)
+      // ✅ Sanitización PRO + evita caracteres invisibles/unicode
       const idRaw = vertId
         .trim()
-        .replace(/[\r\n\t]/g, "")
-        .replace(/\s+/g, "");
+        .replace(/[^\x20-\x7E]/g, "") // quita no-imprimibles (incluye \n, \r, tabs, etc.)
+        .replace(/\s+/g, "");         // quita cualquier espacio restante
 
       if (!idRaw) return setError("Ingresa un VERT ID / hash.");
       if (!RPC_URL) return setError("Falta VITE_SEPOLIA_RPC_URL en .env");
       if (!CONTRACT_ADDRESS) return setError("Falta VITE_VERT_REGISTRY_ADDRESS en .env");
       if (!contract) return setError("Contrato/provider no inicializado.");
+
+      // ✅ Validación estricta: bytes32 debe ser 0x + 64 hex
+      const BYTES32_REGEX = /^0x[0-9a-fA-F]{64}$/;
+      if (!BYTES32_REGEX.test(idRaw)) {
+        return setError("VERT ID inválido. Debe ser bytes32 en formato 0x + 64 hex.");
+      }
 
       setLoading(true);
 
