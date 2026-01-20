@@ -28,14 +28,19 @@ export default function App() {
   const contract = useMemo(() => {
     if (!provider || !CONTRACT_ADDRESS) return null;
     return new ethers.Contract(CONTRACT_ADDRESS, ABI, provider);
-  }, [provider]);
+  }, [provider, CONTRACT_ADDRESS]);
 
   async function verify() {
     try {
       setError("");
       setOut(null);
 
-      const idRaw = vertId.trim();
+      // ✅ Sanitización PRO (quita saltos de línea, tabs, espacios invisibles)
+      const idRaw = vertId
+        .trim()
+        .replace(/[\r\n\t]/g, "")
+        .replace(/\s+/g, "");
+
       if (!idRaw) return setError("Ingresa un VERT ID / hash.");
       if (!RPC_URL) return setError("Falta VITE_SEPOLIA_RPC_URL en .env");
       if (!CONTRACT_ADDRESS) return setError("Falta VITE_VERT_REGISTRY_ADDRESS en .env");
@@ -56,7 +61,6 @@ export default function App() {
       if (typeof contract.getVERT === "function") {
         const data = await contract.getVERT(idRaw);
 
-        // Normalizamos SIEMPRE por índice, y convertimos BigInt a string para UI
         const parsed = {
           vertId: String(data?.[0] ?? ""),
           owner: String(data?.[1] ?? ""),
@@ -64,7 +68,7 @@ export default function App() {
           createdAt: data?.[3] != null ? data[3].toString() : "",
           updatedAt: data?.[4] != null ? data[4].toString() : "",
           version: data?.[5] != null ? data[5].toString() : "",
-          active: String(data?.[6] ?? ""),
+          active: Boolean(data?.[6]),
         };
 
         setOut({ method: "getVERT", parsed, raw: data });
@@ -128,7 +132,7 @@ export default function App() {
             <div><b>owner:</b> {out.parsed.owner}</div>
             <div><b>contentHash:</b> {out.parsed.contentHash}</div>
             <div><b>version:</b> {out.parsed.version}</div>
-            <div><b>active:</b> {out.parsed.active}</div>
+            <div><b>active:</b> {String(out.parsed.active)}</div>
             <div><b>createdAt:</b> {out.parsed.createdAt}</div>
             <div><b>updatedAt:</b> {out.parsed.updatedAt}</div>
             <div><b>vertId:</b> {out.parsed.vertId}</div>
