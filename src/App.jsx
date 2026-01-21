@@ -23,7 +23,8 @@ export default function App() {
 
   const provider = useMemo(() => {
     if (!RPC_URL) return null;
-    return new ethers.JsonRpcProvider(RPC_URL);
+    // ✅ Cambio único solicitado
+    return new ethers.JsonRpcProvider(String(RPC_URL));
   }, []);
 
   const contract = useMemo(() => {
@@ -48,7 +49,9 @@ export default function App() {
 
       // ✅ Validación address (evita ENS / saltos invisibles en Vercel)
       if (!ethers.isAddress(CONTRACT_ADDRESS)) {
-        return setError("VITE_VERT_REGISTRY_ADDRESS inválida (revisa espacios/saltos de línea en Vercel).");
+        return setError(
+          "VITE_VERT_REGISTRY_ADDRESS inválida (revisa espacios/saltos de línea en Vercel)."
+        );
       }
 
       if (!contract) return setError("Contrato/provider no inicializado.");
@@ -130,7 +133,15 @@ export default function App() {
       </div>
 
       {error && (
-        <div style={{ marginTop: 14, padding: 12, borderRadius: 10, background: "#ffecec", border: "1px solid #ffb3b3" }}>
+        <div
+          style={{
+            marginTop: 14,
+            padding: 12,
+            borderRadius: 10,
+            background: "#ffecec",
+            border: "1px solid #ffb3b3",
+          }}
+        >
           {error}
         </div>
       )}
@@ -141,7 +152,15 @@ export default function App() {
             Método usado: <b>{out.method}</b>
           </div>
 
-          <div style={{ padding: 12, borderRadius: 10, background: "#f6f6f6", border: "1px solid #e5e5e5", marginBottom: 12 }}>
+          <div
+            style={{
+              padding: 12,
+              borderRadius: 10,
+              background: "#f6f6f6",
+              border: "1px solid #e5e5e5",
+              marginBottom: 12,
+            }}
+          >
             <div><b>owner:</b> {out.parsed.owner}</div>
             <div><b>contentHash:</b> {out.parsed.contentHash}</div>
             <div><b>version:</b> {out.parsed.version}</div>
@@ -151,7 +170,15 @@ export default function App() {
             <div><b>vertId:</b> {out.parsed.vertId}</div>
           </div>
 
-          <pre style={{ padding: 12, borderRadius: 10, background: "#fff", border: "1px solid #e5e5e5", overflow: "auto" }}>
+          <pre
+            style={{
+              padding: 12,
+              borderRadius: 10,
+              background: "#fff",
+              border: "1px solid #e5e5e5",
+              overflow: "auto",
+            }}
+          >
             {safeStringify({ parsed: out.parsed, raw: out.raw })}
           </pre>
         </div>
