@@ -2,8 +2,9 @@ import { useMemo, useState } from "react";
 import { ethers } from "ethers";
 import ABI from "./abi/VERTRegistry.abi.json";
 
-const RPC_URL = import.meta.env.VITE_SEPOLIA_RPC_URL;
-const CONTRACT_ADDRESS = import.meta.env.VITE_VERT_REGISTRY_ADDRESS;
+// ✅ Limpia espacios/saltos invisibles en ENV
+const RPC_URL = (import.meta.env.VITE_SEPOLIA_RPC_URL || "").trim();
+const CONTRACT_ADDRESS = (import.meta.env.VITE_VERT_REGISTRY_ADDRESS || "").trim();
 
 // ✅ JSON seguro para BigInt
 function safeStringify(obj) {
@@ -28,22 +29,28 @@ export default function App() {
   const contract = useMemo(() => {
     if (!provider || !CONTRACT_ADDRESS) return null;
     return new ethers.Contract(CONTRACT_ADDRESS, ABI, provider);
-  }, [provider, CONTRACT_ADDRESS]);
+  }, [provider]);
 
   async function verify() {
     try {
       setError("");
       setOut(null);
 
-      // ✅ Sanitización PRO + evita caracteres invisibles/unicode
+      // ✅ Sanitización PRO del input (quita invisibles y espacios)
       const idRaw = vertId
         .trim()
-        .replace(/[^\x20-\x7E]/g, "") // quita no-imprimibles (incluye \n, \r, tabs, etc.)
-        .replace(/\s+/g, "");         // quita cualquier espacio restante
+        .replace(/[^\x20-\x7E]/g, "")
+        .replace(/\s+/g, "");
 
       if (!idRaw) return setError("Ingresa un VERT ID / hash.");
       if (!RPC_URL) return setError("Falta VITE_SEPOLIA_RPC_URL en .env");
       if (!CONTRACT_ADDRESS) return setError("Falta VITE_VERT_REGISTRY_ADDRESS en .env");
+
+      // ✅ Validación address (evita ENS / saltos invisibles en Vercel)
+      if (!ethers.isAddress(CONTRACT_ADDRESS)) {
+        return setError("VITE_VERT_REGISTRY_ADDRESS inválida (revisa espacios/saltos de línea en Vercel).");
+      }
+
       if (!contract) return setError("Contrato/provider no inicializado.");
 
       // ✅ Validación estricta: bytes32 debe ser 0x + 64 hex
